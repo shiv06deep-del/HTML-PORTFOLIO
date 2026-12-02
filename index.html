@@ -1,15 +1,668 @@
-<!-- TODO 1: Create the HTML Boilerplate -->
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I'm So Sorry 💌</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Fonts: Quicksand for soft rounded typography & Caveat for handwritten notes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Canvas Confetti for celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                        handwriting: ['Caveat', 'cursive'],
+                    },
+                    colors: {
+                        pastel: {
+                            pink: '#FFD6E0',
+                            peach: '#FFEFD6',
+                            lavender: '#E2D6FF',
+                            mint: '#D6FFF0',
+                            rose: '#FF8FA3',
+                            deepRose: '#FF4D6D',
+                            cream: '#FFFDF9'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 4s ease-in-out infinite',
+                        'float-delayed': 'float 4s ease-in-out 2s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-12px)' },
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 
-<!-- TODO 2: Add Your previous projects' HTML into the public folder -->
+    <style>
+        /* Custom styles for 3D Envelope and subtle animations */
+        body {
+            background: linear-gradient(135deg, #FFF0F3 0%, #FFE5EC 50%, #F3E8FF 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
-<!-- TODO 3: Take screenshots of your project previews and add the images to the images folder -->
+        .envelope-wrapper {
+            perspective: 1000px;
+        }
 
-<!-- TODO 4: Add titles/subtitles etc. -->
+        .envelope-flap {
+            transform-origin: top;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.2s;
+            transform-style: preserve-3d;
+        }
 
-<!-- TODO 5: Add a link to the project pages -->
+        .envelope-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
 
-<!-- TODO 6: Add images to show the project previews
-HINT for TODO 6: You can use the height attribute set to 200 to make the image smaller:
-https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img#attr-height -->
+        .letter-slide {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s, opacity 0.5s ease 0.3s;
+        }
 
-<!-- TODO 7: Add the Contact Me and About Me page links -->
+        /* Floating background hearts */
+        .bg-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.4;
+            animation: rise 12s linear infinite;
+        }
+
+        @keyframes rise {
+            0% {
+                transform: translateY(105vh) scale(0.8) rotate(0deg);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.5;
+            }
+            80% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-15vh) scale(1.2) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Smooth transition for the dodging No button */
+        #no-btn {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-700 flex flex-col items-center justify-center p-4 sm:p-6 relative selection:bg-pastel-pink selection:text-pastel-deepRose">
+
+    <!-- Floating Ambient Background Hearts Container -->
+    <div id="floating-hearts-container" aria-hidden="true"></div>
+
+    <!-- Top Right Customize Button -->
+    <button id="open-customize-btn" class="fixed top-4 right-4 z-40 bg-white/80 hover:bg-white backdrop-blur-md text-rose-500 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-sm border border-rose-100 flex items-center gap-2 transition-all hover:scale-105 active:scale-95">
+        <span>✏️</span>
+        <span>Personalize Note</span>
+    </button>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-lg mx-auto z-10 flex flex-col items-center">
+
+        <!-- STAGE 1: CLOSED ENVELOPE VIEW -->
+        <section id="envelope-stage" class="w-full flex flex-col items-center text-center transition-all duration-700">
+            <div class="mb-6 animate-float">
+                <span class="inline-block bg-white/80 backdrop-blur-sm text-rose-500 font-bold text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm border border-rose-100">
+                    Special Delivery For You
+                </span>
+            </div>
+
+            <!-- Interactive Envelope -->
+            <div id="envelope-container" class="envelope-wrapper relative w-72 h-48 sm:w-80 sm:h-52 cursor-pointer group select-none" role="button" tabindex="0" aria-label="Open apology envelope">
+                <!-- Envelope Back -->
+                <div class="absolute inset-0 bg-rose-200 rounded-2xl shadow-xl border-2 border-rose-300/60"></div>
+
+                <!-- Peekaboo Letter inside -->
+                <div class="absolute inset-x-4 top-3 bottom-4 bg-pastel-cream rounded-xl shadow-sm flex flex-col items-center justify-start pt-4 transition-transform duration-500 group-hover:-translate-y-3">
+                    <p class="font-handwriting text-2xl text-rose-400">For you...</p>
+                </div>
+
+                <!-- Envelope Bottom & Side Flaps (SVG for crisp geometry) -->
+                <svg class="absolute inset-0 w-full h-full z-10 pointer-events-none drop-shadow-sm" viewBox="0 0 320 208" preserveAspectRatio="none">
+                    <!-- Left Flap -->
+                    <polygon points="0,0 165,110 0,208" fill="#FFE4E6" />
+                    <!-- Right Flap -->
+                    <polygon points="320,0 155,110 320,208" fill="#FECDD3" />
+                    <!-- Bottom Flap -->
+                    <polygon points="0,208 160,98 320,208" fill="#FFF1F2" />
+                </svg>
+
+                <!-- Envelope Top Flap -->
+                <div class="envelope-flap absolute inset-x-0 top-0 h-32 z-20 pointer-events-none">
+                    <svg class="w-full h-full drop-shadow-md" viewBox="0 0 320 128" preserveAspectRatio="none">
+                        <polygon points="0,0 320,0 160,115" fill="#FDA4AF" />
+                    </svg>
+                </div>
+
+                <!-- Wax Heart Seal -->
+                <div id="wax-seal" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/4 z-30 w-14 h-14 bg-rose-500 rounded-full shadow-lg flex items-center justify-center text-white text-2xl border-4 border-rose-300 transition-transform duration-300 group-hover:scale-110 animate-pulse-slow">
+                    ❤️
+                </div>
+            </div>
+
+            <p class="mt-8 text-rose-600/80 font-medium text-sm sm:text-base animate-bounce">
+                Tap the envelope to open 💌
+            </p>
+        </section>
+
+        <!-- STAGE 2: APOLOGY LETTER CARD (Hidden initially) -->
+        <section id="letter-stage" class="hidden w-full bg-pastel-cream/95 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-white p-6 sm:p-8 text-center relative overflow-visible transition-all duration-700 opacity-0 translate-y-8">
+            
+            <!-- Cute Animated Bear / Heart Character SVG -->
+            <div class="w-24 h-24 mx-auto -mt-16 mb-3 bg-white rounded-full p-2 shadow-md border-2 border-rose-100 flex items-center justify-center animate-float">
+                <svg id="cute-character" viewBox="0 0 120 120" class="w-full h-full">
+                    <!-- Bear Ears -->
+                    <circle cx="32" cy="34" r="14" fill="#D4A373" />
+                    <circle cx="32" cy="34" r="8" fill="#FAEDCD" />
+                    <circle cx="88" cy="34" r="14" fill="#D4A373" />
+                    <circle cx="88" cy="34" r="8" fill="#FAEDCD" />
+                    <!-- Bear Head -->
+                    <ellipse cx="60" cy="64" rx="38" ry="34" fill="#D4A373" />
+                    <!-- Snout -->
+                    <ellipse cx="60" cy="72" rx="16" ry="12" fill="#FAEDCD" />
+                    <!-- Sad/Puppy Eyes -->
+                    <circle cx="45" cy="58" r="4.5" fill="#3D2C2E" />
+                    <circle cx="43.5" cy="56.5" r="1.5" fill="#FFFFFF" />
+                    <circle cx="75" cy="58" r="4.5" fill="#3D2C2E" />
+                    <circle cx="73.5" cy="56.5" r="1.5" fill="#FFFFFF" />
+                    <!-- Worried Eyebrows -->
+                    <path d="M38 49 Q45 46 50 50" stroke="#3D2C2E" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    <path d="M82 49 Q75 46 70 50" stroke="#3D2C2E" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    <!-- Rosy Cheeks -->
+                    <ellipse cx="36" cy="68" rx="6" ry="3.5" fill="#FF8FA3" opacity="0.7" />
+                    <ellipse cx="84" cy="68" rx="6" ry="3.5" fill="#FF8FA3" opacity="0.7" />
+                    <!-- Nose & Little Sad Mouth -->
+                    <ellipse cx="60" cy="68" rx="4.5" ry="3" fill="#3D2C2E" />
+                    <path id="bear-mouth" d="M54 78 Q60 73 66 78" stroke="#3D2C2E" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    <!-- Little Holding Heart -->
+                    <path d="M60 108 C60 108 42 96 42 86 C42 80 47 76 52 76 C56 76 59 79 60 81 C61 79 64 76 68 76 C73 76 78 80 78 86 C78 96 60 108 60 108 Z" fill="#FF4D6D" class="animate-pulse" />
+                </svg>
+            </div>
+
+            <!-- Recipient Greeting -->
+            <p class="font-handwriting text-2xl sm:text-3xl text-rose-500 mb-1">
+                Dear <span id="display-recipient">My Favorite Person</span>,
+            </p>
+
+            <!-- Main Headline -->
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-800 tracking-tight mb-4">
+                I'm Really Sorry 🥺
+            </h1>
+
+            <!-- Interactive Multi-Step Story / Apology Box -->
+            <div class="bg-rose-50/70 rounded-2xl p-5 sm:p-6 border border-rose-100/80 mb-5 min-h-[140px] flex flex-col justify-between">
+                <p id="apology-message-text" class="text-slate-600 text-base sm:text-lg leading-relaxed font-medium transition-opacity duration-300">
+                    I messed up, and I feel terrible about hurting your feelings. You mean the absolute world to me, and the last thing I ever want to do is make you upset.
+                </p>
+
+                <!-- Page Dots & Next Note Button -->
+                <div class="flex items-center justify-between mt-4 pt-3 border-t border-rose-200/50">
+                    <div id="note-dots" class="flex gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 transition-all"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-200 transition-all"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-200 transition-all"></span>
+                    </div>
+                    <button id="next-note-btn" class="text-xs sm:text-sm font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm border border-rose-100 transition hover:scale-105 active:scale-95">
+                        <span>Read more</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Playful Plea Subtext -->
+            <p id="plea-caption" class="text-sm font-semibold text-rose-400 mb-4 h-5 transition-all">
+                Will you please forgive me? 🌸
+            </p>
+
+            <!-- Interactive Forgive Me Buttons Area -->
+            <div id="buttons-arena" class="relative flex flex-wrap items-center justify-center gap-4 min-h-[68px] py-2">
+                <button id="yes-btn" class="bg-gradient-to-r from-rose-400 to-pink-500 hover:from-rose-500 hover:to-pink-600 text-white font-bold text-base sm:text-lg px-8 py-3.5 rounded-full shadow-lg shadow-rose-200 transition-all duration-300 hover:scale-105 active:scale-95 z-20">
+                    Yes, I forgive you 💖
+                </button>
+
+                <button id="no-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-sm sm:text-base px-6 py-3 rounded-full border border-slate-200 shadow-sm z-10 select-none">
+                    No 😢
+                </button>
+            </div>
+
+            <!-- Sender Signature -->
+            <p class="mt-4 font-handwriting text-xl text-slate-400">
+                With all my heart, <span id="display-sender" class="text-rose-400">Me</span>
+            </p>
+        </section>
+
+        <!-- STAGE 3: CELEBRATION / THANK YOU CARD (Hidden until "Yes" is clicked) -->
+        <section id="celebration-stage" class="hidden w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-rose-100 p-8 text-center transition-all duration-700 opacity-0 scale-95">
+            <div class="w-24 h-24 mx-auto mb-4 bg-rose-50 rounded-full flex items-center justify-center text-5xl animate-bounce shadow-inner">
+                🥰
+            </div>
+
+            <span class="inline-block bg-pastel-mint text-emerald-700 font-bold text-xs uppercase tracking-wider px-3.5 py-1 rounded-full mb-3">
+                Best News Ever!
+            </span>
+
+            <h2 class="text-3xl sm:text-4xl font-bold text-slate-800 mb-3">
+                Thank You So Much! 💕
+            </h2>
+
+            <p id="thank-you-message" class="text-slate-600 text-base sm:text-lg leading-relaxed mb-6">
+                You have the sweetest heart! I promise to make it up to you with extra hugs, treats, and being the best I can be. Love you tons! ✨
+            </p>
+
+            <!-- Redeemable Sweet Coupon -->
+            <div class="bg-gradient-to-r from-pastel-pink/50 via-pastel-peach/50 to-pastel-lavender/50 border-2 border-dashed border-rose-300 rounded-2xl p-4 mb-6">
+                <p class="text-xs font-bold uppercase tracking-widest text-rose-500 mb-1">Official Peace Offering Coupon</p>
+                <p class="font-handwriting text-2xl sm:text-3xl text-slate-800 font-bold">
+                    🎟️ Good for 1 Big Hug & Your Favorite Treat!
+                </p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="more-confetti-btn" class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm px-6 py-3 rounded-full shadow-md transition hover:scale-105 active:scale-95">
+                    🎉 More Love Confetti!
+                </button>
+                <button id="replay-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-sm px-5 py-3 rounded-full transition hover:scale-105 active:scale-95">
+                    ↺ Replay Card
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- CUSTOMIZATION MODAL -->
+    <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-rose-100 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <span>💌</span> Personalize Your Apology
+                </h3>
+                <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <form id="customize-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">To (Recipient's Name)</label>
+                    <input type="text" id="input-recipient" placeholder="e.g., Sarah, Bestie, My Love" class="w-full px-4 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-slate-700 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Your Sincere Apology Message</label>
+                    <textarea id="input-message" rows="3" placeholder="Write what's on your heart..." class="w-full px-4 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-slate-700 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">From (Your Name)</label>
+                    <input type="text" id="input-sender" placeholder="e.g., Alex" class="w-full px-4 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-slate-700 text-sm">
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                    <button type="submit" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-4 rounded-xl shadow-md transition active:scale-95 text-sm">
+                        Save & Preview Card ✨
+                    </button>
+                    <button type="button" id="copy-link-btn" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-3 px-4 rounded-xl border border-rose-200 transition active:scale-95 text-sm flex items-center justify-center gap-1.5">
+                        <span>🔗</span>
+                        <span id="copy-btn-text">Copy Share Link</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs sm:text-sm font-medium px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        Link copied to clipboard!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. Ambient Floating Background Hearts ---
+            const heartsContainer = document.getElementById('floating-hearts-container');
+            const heartSymbols = ['💗', '💖', '🌸', '✨', '🤍', '🌷'];
+            
+            function createFloatingHearts() {
+                for (let i = 0; i < 16; i++) {
+                    const heart = document.createElement('div');
+                    heart.className = 'bg-heart text-xl sm:text-2xl';
+                    heart.textContent = heartSymbols[i % heartSymbols.length];
+                    heart.style.left = `${Math.random() * 95}vw`;
+                    heart.style.animationDelay = `${Math.random() * 12}s`;
+                    heart.style.animationDuration = `${10 + Math.random() * 8}s`;
+                    heartsContainer.appendChild(heart);
+                }
+            }
+            createFloatingHearts();
+
+            // --- 2. State & Default Messages ---
+            let state = {
+                recipient: 'My Favorite Person',
+                sender: 'Me',
+                currentNoteIndex: 0,
+                noAttempts: 0,
+                notes: [
+                    "I messed up, and I feel terrible about hurting your feelings. You mean the absolute world to me, and the last thing I ever want to do is make you upset.",
+                    "I've been thinking about it non-stop, and I truly value our bond way more than my pride. You deserve patience, kindness, and my very best every single day.",
+                    "I promise to listen better, learn from this, and bring back your beautiful smile. Can we hit reset and let me make it up to you? 🥺👉👈"
+                ]
+            };
+
+            // Load custom parameters from URL if shared
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('to')) state.recipient = urlParams.get('to');
+            if (urlParams.has('from')) state.sender = urlParams.get('from');
+            if (urlParams.has('msg') && urlParams.get('msg').trim() !== '') {
+                state.notes[0] = urlParams.get('msg');
+            }
+
+            // DOM Elements
+            const envelopeStage = document.getElementById('envelope-stage');
+            const envelopeContainer = document.getElementById('envelope-container');
+            const letterStage = document.getElementById('letter-stage');
+            const celebrationStage = document.getElementById('celebration-stage');
+
+            const displayRecipient = document.getElementById('display-recipient');
+            const displaySender = document.getElementById('display-sender');
+            const apologyMessageText = document.getElementById('apology-message-text');
+            const noteDots = document.getElementById('note-dots');
+            const nextNoteBtn = document.getElementById('next-note-btn');
+
+            const yesBtn = document.getElementById('yes-btn');
+            const noBtn = document.getElementById('no-btn');
+            const pleaCaption = document.getElementById('plea-caption');
+            const bearMouth = document.getElementById('bear-mouth');
+
+            // Render initial text
+            function syncUI() {
+                displayRecipient.textContent = state.recipient;
+                displaySender.textContent = state.sender;
+                apologyMessageText.textContent = state.notes[state.currentNoteIndex];
+                
+                // Update dots
+                const dots = noteDots.children;
+                for (let i = 0; i < dots.length; i++) {
+                    if (i === state.currentNoteIndex) {
+                        dots[i].className = 'w-5 h-2.5 rounded-full bg-rose-500 transition-all duration-300';
+                    } else {
+                        dots[i].className = 'w-2.5 h-2.5 rounded-full bg-rose-200 transition-all duration-300';
+                    }
+                }
+
+                // Update Next button label on last slide
+                if (state.currentNoteIndex === state.notes.length - 1) {
+                    nextNoteBtn.innerHTML = '<span>Start over</span> <span>↺</span>';
+                } else {
+                    nextNoteBtn.innerHTML = '<span>Read more</span> <span>→</span>';
+                }
+            }
+            syncUI();
+
+            // --- 3. Envelope Open Interaction ---
+            function openEnvelope() {
+                envelopeContainer.classList.add('envelope-open');
+                
+                setTimeout(() => {
+                    envelopeStage.classList.add('opacity-0', 'scale-95');
+                    setTimeout(() => {
+                        envelopeStage.classList.add('hidden');
+                        letterStage.classList.remove('hidden');
+                        // Trigger reflow for smooth transition
+                        void letterStage.offsetWidth;
+                        letterStage.classList.remove('opacity-0', 'translate-y-8');
+                    }, 350);
+                }, 650);
+            }
+
+            envelopeContainer.addEventListener('click', openEnvelope);
+            envelopeContainer.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openEnvelope();
+                }
+            });
+
+            // --- 4. Cycle Through Apology Notes ---
+            nextNoteBtn.addEventListener('click', () => {
+                apologyMessageText.style.opacity = '0';
+                setTimeout(() => {
+                    state.currentNoteIndex = (state.currentNoteIndex + 1) % state.notes.length;
+                    syncUI();
+                    apologyMessageText.style.opacity = '1';
+                }, 180);
+            });
+
+            // --- 5. Playful Dodging "No" Button & Growing "Yes" Button ---
+            const pleaMessages = [
+                "Are you sure? Look at the puppy eyes! 🥺",
+                "Oops, that button seems slippery! 🙈",
+                "I'll buy you your favorite snacks! 🍫🧋",
+                "My heart is breaking into tiny pieces... 💔",
+                "Error 404: 'No' not found! Try the pink button 💕",
+                "Okay, I'm shrinking the 'No' button now! 😆",
+                "Resistance is futile, hugs are incoming! 🤗"
+            ];
+
+            const noButtonTexts = [
+                "No 😢",
+                "Are you sure?",
+                "Really sure?",
+                "Think again!",
+                "Pretty please?",
+                "Don't do this 😭",
+                "Too slow! 😜"
+            ];
+
+            function dodgeNoButton(e) {
+                if (e) e.preventDefault();
+                state.noAttempts++;
+
+                // Update pleading caption
+                const pleaIndex = Math.min(state.noAttempts - 1, pleaMessages.length - 1);
+                pleaCaption.textContent = pleaMessages[pleaIndex];
+
+                // Update No button text
+                const textIndex = Math.min(state.noAttempts, noButtonTexts.length - 1);
+                noBtn.textContent = noButtonTexts[textIndex];
+
+                // Grow the Yes button progressively (capped so it fits mobile nicely)
+                const yesScale = Math.min(1 + state.noAttempts * 0.1, 1.55);
+                yesBtn.style.transform = `scale(${yesScale})`;
+
+                // Shrink the No button progressively
+                const noScale = Math.max(1 - state.noAttempts * 0.08, 0.55);
+
+                // Calculate safe random offset within viewport/card bounds
+                const maxOffsetX = window.innerWidth < 480 ? 85 : 140;
+                const maxOffsetY = window.innerWidth < 480 ? 60 : 85;
+                
+                const randomX = (Math.random() * 2 - 1) * maxOffsetX;
+                const randomY = (Math.random() * 2 - 1) * maxOffsetY;
+
+                noBtn.style.transform = `translate(${randomX}px, ${randomY}px) scale(${noScale})`;
+
+                // After 7 attempts, make the No button fade away playfully
+                if (state.noAttempts >= 7) {
+                    noBtn.style.opacity = '0';
+                    noBtn.style.pointerEvents = 'none';
+                    pleaCaption.textContent = "There is only one choice left! 💖✨";
+                }
+            }
+
+            // Trigger dodge on hover (desktop) and touch/click (mobile)
+            noBtn.addEventListener('mouseenter', dodgeNoButton);
+            noBtn.addEventListener('touchstart', dodgeNoButton, { passive: false });
+            noBtn.addEventListener('click', dodgeNoButton);
+
+            // --- 6. Celebratory "Yes" Action ---
+            function fireHeartConfetti() {
+                if (typeof confetti === 'function') {
+                    const colors = ['#FF4D6D', '#FF8FA3', '#FFB3C1', '#FFD6E0', '#E2D6FF', '#FDE047'];
+                    
+                    confetti({
+                        particleCount: 80,
+                        spread: 75,
+                        origin: { y: 0.6 },
+                        colors: colors
+                    });
+
+                    setTimeout(() => {
+                        confetti({
+                            particleCount: 50,
+                            angle: 60,
+                            spread: 55,
+                            origin: { x: 0 },
+                            colors: colors
+                        });
+                        confetti({
+                            particleCount: 50,
+                            angle: 120,
+                            spread: 55,
+                            origin: { x: 1 },
+                            colors: colors
+                        });
+                    }, 250);
+                }
+            }
+
+            yesBtn.addEventListener('click', () => {
+                // Make the cute bear smile before transitioning!
+                bearMouth.setAttribute('d', 'M53 74 Q60 82 67 74');
+                
+                fireHeartConfetti();
+
+                letterStage.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    letterStage.classList.add('hidden');
+                    celebrationStage.classList.remove('hidden');
+                    void celebrationStage.offsetWidth;
+                    celebrationStage.classList.remove('opacity-0', 'scale-95');
+                }, 350);
+            });
+
+            document.getElementById('more-confetti-btn').addEventListener('click', fireHeartConfetti);
+
+            // Replay button resets the experience
+            document.getElementById('replay-btn').addEventListener('click', () => {
+                state.noAttempts = 0;
+                state.currentNoteIndex = 0;
+                yesBtn.style.transform = 'scale(1)';
+                noBtn.style.transform = 'translate(0px, 0px) scale(1)';
+                noBtn.style.opacity = '1';
+                noBtn.style.pointerEvents = 'auto';
+                noBtn.textContent = 'No 😢';
+                pleaCaption.textContent = 'Will you please forgive me? 🌸';
+                bearMouth.setAttribute('d', 'M54 78 Q60 73 66 78');
+                syncUI();
+
+                celebrationStage.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    celebrationStage.classList.add('hidden');
+                    envelopeContainer.classList.remove('envelope-open');
+                    envelopeStage.classList.remove('hidden');
+                    void envelopeStage.offsetWidth;
+                    envelopeStage.classList.remove('opacity-0', 'scale-95');
+                }, 300);
+            });
+
+            // --- 7. Personalize Modal & Shareable URL Logic ---
+            const customizeModal = document.getElementById('customize-modal');
+            const openCustomizeBtn = document.getElementById('open-customize-btn');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const customizeForm = document.getElementById('customize-form');
+            const inputRecipient = document.getElementById('input-recipient');
+            const inputMessage = document.getElementById('input-message');
+            const inputSender = document.getElementById('input-sender');
+            const copyLinkBtn = document.getElementById('copy-link-btn');
+            const toast = document.getElementById('toast');
+
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.remove('opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('opacity-0');
+                }, 2600);
+            }
+
+            openCustomizeBtn.addEventListener('click', () => {
+                inputRecipient.value = state.recipient;
+                inputMessage.value = state.notes[0];
+                inputSender.value = state.sender;
+                customizeModal.classList.remove('hidden');
+                customizeModal.classList.add('flex');
+            });
+
+            function closeModal() {
+                customizeModal.classList.add('hidden');
+                customizeModal.classList.remove('flex');
+            }
+
+            closeModalBtn.addEventListener('click', closeModal);
+            customizeModal.addEventListener('click', (e) => {
+                if (e.target === customizeModal) closeModal();
+            });
+
+            customizeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (inputRecipient.value.trim()) state.recipient = inputRecipient.value.trim();
+                if (inputMessage.value.trim()) state.notes[0] = inputMessage.value.trim();
+                if (inputSender.value.trim()) state.sender = inputSender.value.trim();
+                
+                state.currentNoteIndex = 0;
+                syncUI();
+                closeModal();
+                showToast('Apology card updated! 💌');
+            });
+
+            copyLinkBtn.addEventListener('click', () => {
+                const toVal = inputRecipient.value.trim() || state.recipient;
+                const msgVal = inputMessage.value.trim() || state.notes[0];
+                const fromVal = inputSender.value.trim() || state.sender;
+
+                const shareUrl = new URL(window.location.href.split('?')[0]);
+                shareUrl.searchParams.set('to', toVal);
+                shareUrl.searchParams.set('msg', msgVal);
+                shareUrl.searchParams.set('from', fromVal);
+
+                // Fallback-safe clipboard copy
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl.toString();
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                showToast('Personalized link copied! Send it to them 💖');
+            });
+        });
+    </script>
+</body>
+</html>
+```
